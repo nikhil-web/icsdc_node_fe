@@ -624,6 +624,12 @@ async function init() {
 
 
 
+    // Cookie consent banner + "Cookie Settings" panel (text from Strapi).
+    // Started before the nav fetch so a menu failure can't suppress it.
+    import('./cookie-consent.js')
+        .then(function (m) { m.initCookieConsent(); })
+        .catch(function (err) { console.warn('[main] cookie-consent load failed', err); });
+
     showLoader();
     try {
         const menuData = await getNavigation();

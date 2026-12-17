@@ -87,7 +87,7 @@ function cleanInPage() {
     document.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
         if (!s.hasAttribute('data-site-schema')) s.remove();
     });
-    document.querySelectorAll('.chat-bubble,.chat-window').forEach(e => e.remove());
+    document.querySelectorAll('.chat-bubble,.chat-window,.cc-banner,.cc-backdrop').forEach(e => e.remove());
     // Drop the server's no-JS blog fallback: this snapshot already holds the fully
     // rendered article, so keeping it would duplicate the whole body text. (With JS
     // on, a <noscript>'s contents are plain text, so match on the marker class.)

@@ -50,6 +50,8 @@ export function getFooterHTML() {
                 <a href="/legal/msa">MSA</a>
                 <a href="/legal/aup">AUP</a>
                 <a href="/legal/sla">SLA</a>
+                <a href="/legal/cookie-policy">Cookie Policy</a>
+                <button type="button" class="footer-cookie-settings" data-cookie-settings>Cookie Settings</button>
             </div>
         </div>
     `;

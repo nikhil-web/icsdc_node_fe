@@ -1487,6 +1487,28 @@ summary.faq-q::marker {
     color: rgba(255, 255, 255, 0.80);
 }
 
+/* ── Footer "Cookie Settings" link (a button styled like the legal links) ── */
+.footer-legal-links .footer-cookie-settings {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.50);
+    background: none;
+    border: 0;
+    padding: 0 10px;
+    line-height: 1;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: color 0.18s;
+}
+
+.footer-legal-links .footer-cookie-settings:hover {
+    color: rgba(255, 255, 255, 0.80);
+}
+
+
 /* ── Responsive ── */
 
 @media (max-width: 639px) {

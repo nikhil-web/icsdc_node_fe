@@ -213,6 +213,9 @@
 
 /* ── Content column ──────────────────────────────────────── */
 .legal-content {
+    /* Grid items default to min-width:auto, so a wide table would stretch the
+       whole column past the screen on phones; 0 lets only the table scroll. */
+    min-width: 0;
     max-width: 72ch;
     color: #0f172a;
     line-height: 1.75;
@@ -298,6 +301,17 @@
 .legal-content li>ol {
     margin-top: 6px;
     margin-bottom: 6px;
+}
+
+.legal-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 18px 0 20px;
+}
+
+.legal-table-wrap table {
+    margin: 0;
+    min-width: 520px;
 }
 
 .legal-content table {

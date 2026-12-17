@@ -957,6 +957,7 @@ const STATIC_PAGES = [
     { path: '/legal/msa',                   priority: 0.3, changefreq: 'yearly'  },
     { path: '/legal/aup',                   priority: 0.3, changefreq: 'yearly'  },
     { path: '/legal/sla',                   priority: 0.3, changefreq: 'yearly'  },
+    { path: '/legal/cookie-policy',         priority: 0.3, changefreq: 'yearly'  },
 ];
 
 // Derive a page-registry slug from a STATIC_PAGES path so we can consult pageCache.
@@ -1328,6 +1329,33 @@ const SEO_TTL = 10 * 60 * 1000;          // 10 min
    large -> medium -> small; homepage-cms' mediaURL('large') goes large ->
    small), so the only pick guaranteed to match both is `large` itself. When
    there's no large derivative we simply skip the preload rather than gamble. */
+/* ── Cookie consent: Google consent mode defaults ──────────────────────
+   Injected right after <head> on every page we send (sendPageWithSeo +
+   send404), i.e. BEFORE the Google Tag Manager snippet. Everything that sets
+   non-essential cookies (GA4, Google Ads) starts "denied"; a choice saved by
+   assets/js/cookie-consent.js (localStorage "icsdc-consent", version 1) is
+   re-applied immediately so returning visitors aren't asked again.
+   Keep CONSENT_VERSION in sync with cookie-consent.js. Non-Google tags added
+   to the GTM container must be given consent checks in GTM itself. */
+const CONSENT_DEFAULT_SNIPPET = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}`
+    + `gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'denied',personalization_storage:'denied',security_storage:'granted',wait_for_update:500});`
+    + `(function(){try{var c=JSON.parse(localStorage.getItem('icsdc-consent'));if(!c||c.v!==1)return;var g=function(b){return b?'granted':'denied'};`
+    + `gtag('consent','update',{functionality_storage:g(c.functional),personalization_storage:g(c.functional),analytics_storage:g(c.analytics),ad_storage:g(c.advertising),ad_user_data:g(c.advertising),ad_personalization:g(c.advertising)});}catch(e){}})();</script>`;
+
+function injectConsentDefault(html) {
+    if (html.includes("gtag('consent','default'")) return html;
+    return html.replace(/<head\b[^>]*>/i, (m) => m + '\n    ' + CONSENT_DEFAULT_SNIPPET);
+}
+
+async function send404(res) {
+    try {
+        const html = await fs.promises.readFile(sitePage('404.html'), 'utf8');
+        res.status(404).type('html').send(injectConsentDefault(html));
+    } catch (e) {
+        res.status(404).sendFile(sitePage('404.html'));
+    }
+}
+
 // Built-in artwork for the homepage sale banner (used when its image field is empty).
 const PROMO_DEFAULT_IMAGE = '/assets/images/black-friday-hero.webp';
 
@@ -2335,7 +2363,7 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
     try {
         html = await fs.promises.readFile(filePath, 'utf8');
     } catch (e) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
 
     const seo = seoOverride || await fetchSeo(slug);
@@ -2415,6 +2443,9 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
     // Inject canonical + OG/Twitter + JSON-LD before </head>
     html = html.replace(/<\/head>/i, `    ${headTags}\n</head>`);
 
+
+    // Consent mode defaults must run before Google Tag Manager.
+    html = injectConsentDefault(html);
 
     // Sale banner on: mark <html> so CSS shows the banner and hides the normal hero
     // before any script runs (no flash of the old hero).
@@ -2572,7 +2603,7 @@ app.get('/blog', (req, res) => res.redirect(301, '/blogs'));
    <noscript> article list. */
 app.get('/blogs', async (req, res) => {
     if (pageCache.has('blogs') && !pageCache.get('blogs')) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
     let noscriptHtml = '';
     try {
@@ -2590,10 +2621,10 @@ app.get('/blogs', async (req, res) => {
 app.get('/blogs/:slug', async (req, res) => {
     const slug = req.params.slug;
     if (!(await isBlogSlug(slug))) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
     if (pageCache.has(slug) && !pageCache.get(slug)) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
     // blogSeoFor > fetchBuilderPageMeta: same title, plus the description,
     // og:image, BlogPosting JSON-LD and no-JS article body a post needs to be
@@ -2629,10 +2660,10 @@ app.get('/help-center', (req, res) => res.redirect(301, `/${HELP_CENTER_SLUG}`))
 app.get('/knowledge-base/:slug', async (req, res) => {
     const slug = req.params.slug;
     if (!(await isKbSlug(slug))) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
     if (pageCache.has(slug) && !pageCache.get(slug)) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
     const bp = (await kbSeoFor(slug)) || (await fetchBuilderPageMeta(slug));
     sendPageWithSeo(req, res, sitePage('builder-template.html'), slug, `/knowledge-base/${slug}`, bp);
@@ -2644,7 +2675,7 @@ app.get('/:page', async (req, res) => {
 
     // If the slug is registered and marked offline → 404 immediately
     if (pageCache.has(slug) && !pageCache.get(slug)) {
-        return res.status(404).sendFile(sitePage('404.html'));
+        return send404(res);
     }
 
     const filePath = sitePage(`${slug}.html`);
