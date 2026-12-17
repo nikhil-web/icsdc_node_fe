@@ -491,6 +491,61 @@ function normaliseTable(table) {
     });
 }
 
+/* Insert cleaned pasted HTML at the caret.
+   document.execCommand('insertHTML') merges the FIRST pasted block into the
+   block the caret is in: a pasted code block's first command was glued onto
+   the current sentence as plain text ("Introsudo certbot …"), and a command
+   pasted inside an existing code block was glued onto the last line with no
+   line break ("df -hsudo du …", "docker system dfdocker system df -v").
+   When the paste contains blocks, split the caret's block at the caret and
+   put the pasted blocks between the two halves instead. Inline-only pastes
+   (a bold word, a link) keep the native command and its undo step. */
+const PASTE_BLOCK_RE = /^(P|PRE|H[1-6]|UL|OL|TABLE|BLOCKQUOTE|HR|DIV|FIGURE)$/;
+
+function insertPastedHtml(area, html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const frag = tpl.content;
+    const hasBlock = Array.from(frag.childNodes).some((n) => n.nodeType === 1 && PASTE_BLOCK_RE.test(n.tagName));
+    const sel = window.getSelection();
+    if (!hasBlock || !sel || !sel.rangeCount || !area.contains(sel.getRangeAt(0).startContainer)) {
+        document.execCommand('insertHTML', false, html);
+        return;
+    }
+
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+
+    // The caret's top-level block (a direct child of the editing area).
+    let block = range.startContainer;
+    while (block && block.parentNode !== area) block = block.parentNode;
+
+    const lastInserted = frag.lastChild;
+    if (!block || block === area) {
+        range.insertNode(frag);
+    } else {
+        // Everything after the caret moves into a copy of the block that goes after the paste.
+        const tailRange = document.createRange();
+        tailRange.setStart(range.startContainer, range.startOffset);
+        tailRange.setEnd(block, block.childNodes.length);
+        const tail = block.cloneNode(false);
+        tail.appendChild(tailRange.extractContents());
+        const isEmpty = (el) => !el.textContent.replace(/ /g, ' ').trim() && !el.querySelector('img,table,hr');
+        block.parentNode.insertBefore(frag, block.nextSibling);
+        if (!isEmpty(tail)) lastInserted.parentNode.insertBefore(tail, lastInserted.nextSibling);
+        if (isEmpty(block)) block.remove();
+    }
+
+    // Caret after the pasted content, like a normal paste.
+    if (lastInserted && lastInserted.parentNode) {
+        const after = document.createRange();
+        after.selectNodeContents(lastInserted);
+        after.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(after);
+    }
+}
+
 /* A paragraph that is nothing but monospace text is a command or a code
    sample, not prose: render it as a code block, and merge consecutive ones
    into a single block so a multi-line snippet stays together. */
@@ -1004,8 +1059,7 @@ function bindRichText(wrap) {
         e.preventDefault();
         if (html) {
             const { html: clean, images } = sanitizePastedHtml(html);
-            // insertHTML keeps the caret/undo stack behaving like a normal paste
-            document.execCommand('insertHTML', false, clean);
+            insertPastedHtml(area, clean);
             commit();
             if (images.length) uploadPastedImages(images, cb.getData('text/rtf'));
         } else if (files.length) {
