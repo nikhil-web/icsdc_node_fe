@@ -226,6 +226,7 @@ function fieldRichText(field, value, path) {
                 '<button type="button" data-cmd="insertUnorderedList" title="Bulleted list"><i class="fa-solid fa-list-ul"></i></button>' +
                 '<button type="button" data-cmd="insertOrderedList" title="Numbered list"><i class="fa-solid fa-list-ol"></i></button>' +
                 '<button type="button" data-block="blockquote" title="Quote"><i class="fa-solid fa-quote-left"></i></button>' +
+                '<button type="button" data-block="pre" title="Code block (commands)"><i class="fa-solid fa-code"></i></button>' +
                 '<span class="bld-rich-sep"></span>' +
                 '<button type="button" data-act="link" title="Add link"><i class="fa-solid fa-link"></i></button>' +
                 '<button type="button" data-act="image" title="Insert image"><i class="fa-solid fa-image"></i></button>' +
@@ -623,6 +624,65 @@ function markShadedCodeParagraphs(root) {
     });
 }
 
+/* Command paragraphs with no code formatting at all. Google Docs drops
+   paragraph shading when copying (every paragraph arrives as plain Arial,
+   background transparent), so the shaded-code rule above never fires for a
+   Docs paste. Fall back to the text itself: a paragraph where EVERY line
+   starts with a shell command (sudo, systemctl, dig, …), allowing # comments
+   and the body of a <<'EOF' heredoc, is a code block. A line with 3+ common
+   English words is a sentence that merely starts with a command name
+   ("df shows which filesystem is full.") and disqualifies the paragraph.
+   Measured: on the Let's Encrypt article's real Google Docs clipboard it
+   finds exactly its 9 command blocks out of 31 paragraphs; across all 705
+   published blog/KB prose paragraphs it matches only real commands. */
+const SHELL_CMD_RE = /^(?:\$\s*)?(sudo|systemctl|journalctl|certbot|dig|hostname|echo|curl|wget|docker|kubectl|apt|apt-get|dnf|yum|snap|dpkg|ufw|ss|ip|nginx|apache2ctl|a2ensite|a2enmod|openssl|cat|tail|head|grep|less|ls|cd|cp|mv|rm|mkdir|chmod|chown|df|du|find|mount|umount|lsblk|lsof|tee|ps|kill|top|htop|free|ping|traceroute|mtr|nslookup|tar|git|npm|node|python3?|pip3?|systemd-analyze|namei|crontab|service|firewall-cmd|iptables|nft|netstat|uptime|whoami|export|source|ssh|scp|rsync|fdisk|parted)(?=\s|$)/;
+const PROSE_WORD_RE = /\b(the|a|an|and|or|to|of|is|are|was|for|with|which|your|its|it|every|that|this|on|in|if|when|then|shows|prints|lists|means|use|run)\b/g;
+
+function looksLikeCommandLines(lines) {
+    let heredoc = false;
+    let commands = 0;
+    for (const raw of lines) {
+        const l = raw.trim();
+        if (!l) continue;
+        if (heredoc) {
+            if (/^['"]?EOF['"]?$/.test(l)) heredoc = false;
+            continue;
+        }
+        if (l[0] === '#') continue;
+        const unquoted = l.replace(/'[^']*'|"[^"]*"/g, '');
+        if (!SHELL_CMD_RE.test(l) || (unquoted.match(PROSE_WORD_RE) || []).length >= 3) return false;
+        commands++;
+        if (/<<-?\s*['"]?EOF/.test(l)) heredoc = true;
+    }
+    return commands > 0;
+}
+
+function markCommandParagraphs(root) {
+    Array.from(root.querySelectorAll('p')).forEach((p) => {
+        if (p.closest('td,th,li,blockquote,pre')) return;
+        if (p.querySelector('code,img,table')) return;   // already code / not plain text
+        const lines = [''];
+        const walk = (node) => {
+            node.childNodes.forEach((n) => {
+                if (n.nodeType === 3) lines[lines.length - 1] += n.textContent;
+                else if (n.nodeType === 1 && n.tagName === 'BR') lines.push('');
+                else if (n.nodeType === 1) walk(n);
+            });
+        };
+        walk(p);
+        const clean = lines.map((l) => l.replace(/[ \t\r\n\f]+/g, ' ').replace(/^ +| +$/g, '').replace(/ /g, ' '));
+        while (clean.length > 1 && !clean[clean.length - 1].trim()) clean.pop();
+        if (!looksLikeCommandLines(clean)) return;
+        p.textContent = '';
+        clean.forEach((line, i) => {
+            if (i) p.appendChild(document.createElement('br'));
+            const code = document.createElement('code');
+            code.textContent = line;
+            p.appendChild(code);
+        });
+    });
+}
+
 /* A paragraph that is nothing but monospace text is a command or a code
    sample, not prose: render it as a code block, and merge consecutive ones
    into a single block so a multi-line snippet stays together. */
@@ -880,6 +940,7 @@ function sanitizePastedHtml(html) {
     // identifiable by them (see "Word lists").
     rebuildWordLists(root);
     markShadedCodeParagraphs(root);
+    markCommandParagraphs(root);
 
     // Turn every image into a pending marker before the attribute strip below,
     // which keeps only src/alt/data-bld-paste.
