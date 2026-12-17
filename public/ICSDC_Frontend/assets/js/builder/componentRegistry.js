@@ -16,7 +16,7 @@
  * — they do NOT depend on page-specific JS files.
  */
 
-import { esc, resolveFaIcon, ctaButtonHtml } from './builder-utils.js';
+import { esc, resolveFaIcon, ctaButtonHtml, formatPostDate, getBlogSettings } from './builder-utils.js';
 import { MEDIA } from '../utils/breakpoints.js';
 import {
     populateHero,
@@ -1702,10 +1702,14 @@ const blogHeader = {
         { key: 'category', label: 'Category / Kicker', type: 'text' },
         { key: 'title', label: 'Post Title', type: 'text', required: true },
         { key: 'excerpt', label: 'Excerpt / Standfirst', type: 'textarea' },
+        /* Fills the three author fields below from the saved authors in
+           Strapi → Blog Settings (the fields stay editable afterwards). */
+        { key: 'authorPick', label: 'Saved author', type: 'author' },
         { key: 'authorName', label: 'Author Name', type: 'text' },
         { key: 'authorRole', label: 'Author Role', type: 'text' },
         { key: 'authorAvatar', label: 'Author Photo', type: 'image' },
-        { key: 'publishDate', label: 'Publish Date', type: 'text' },
+        // Stored as ISO "2026-11-27", shown as "27 November 2026" (formatPostDate).
+        { key: 'publishDate', label: 'Publish Date', type: 'date' },
         { key: 'readTime', label: 'Read Time', type: 'text' },
         { key: 'showSocial', label: 'Show social links (from site footer)', type: 'toggle', default: true },
     ],
@@ -1731,7 +1735,7 @@ const blogHeader = {
         const avatar = p.authorAvatar
             ? '<img class="blogh-avatar" src="' + esc(p.authorAvatar) + '" alt="' + esc(p.authorName || '') + '">'
             : '<span class="blogh-avatar blogh-avatar-initials">' + esc(initials) + '</span>';
-        const meta = [p.publishDate, p.readTime].filter(Boolean)
+        const meta = [formatPostDate(p.publishDate), p.readTime].filter(Boolean)
             .map((m) => '<span>' + esc(m) + '</span>').join('<span class="blogh-dot">·</span>');
 
         const byline =
@@ -1838,10 +1842,14 @@ const blogBody = {
         { key: 'showToc', label: 'Show "On this page" contents rail', type: 'toggle', default: true },
         { key: 'showSidebar', label: 'Show side promo card', type: 'toggle', default: true },
         { key: 'showHelp', label: 'Show "I need help with" card', type: 'toggle', default: true },
-        { key: 'sidebarTitle', label: 'Promo Title', type: 'text' },
-        { key: 'sidebarText', label: 'Promo Text', type: 'textarea' },
         {
-            key: 'sidebarCta', label: 'Promo Button', type: 'cta',
+            key: 'useSharedPromo', type: 'toggle', default: true,
+            label: 'Use the shared promo box (edit it once in Strapi → Blog Settings)',
+        },
+        { key: 'sidebarTitle', label: 'Promo Title (only when the shared box is off)', type: 'text' },
+        { key: 'sidebarText', label: 'Promo Text (only when the shared box is off)', type: 'textarea' },
+        {
+            key: 'sidebarCta', label: 'Promo Button (only when the shared box is off)', type: 'cta',
             fields: [
                 { key: 'text', label: 'Button Text', type: 'text' },
                 { key: 'link', label: 'URL', type: 'text' },
@@ -1857,6 +1865,7 @@ const blogBody = {
         showToc: true,
         showSidebar: true,
         showHelp: true,
+        useSharedPromo: true,
         sidebarTitle: 'Need hosting that keeps up?',
         sidebarText: 'Talk to our team about a plan sized to your traffic, budget and growth.',
         sidebarCta: { text: 'View Plans', link: '/pricing' },
@@ -1885,10 +1894,23 @@ const blogBody = {
         // defaultProps only seed NEWLY created sections — posts saved before these
         // fields existed have them undefined, which rendered an empty bordered box.
         // Fall back to the same copy defaultProps uses so old posts look right too.
-        const sideTitle = p.sidebarTitle || 'Need hosting that keeps up?';
-        const sideText = p.sidebarText || 'Talk to our team about a plan sized to your traffic, budget and growth.';
-        const ctaText = (p.sidebarCta && p.sidebarCta.text) || 'View Plans';
-        const ctaLink = (p.sidebarCta && p.sidebarCta.link) || '/pricing';
+        //
+        // Shared promo box: only when the post has it switched ON explicitly
+        // (`=== true`). Posts saved before the switch existed (undefined) keep
+        // their own text, so nothing changes under them unless migrated/edited.
+        const settings = getBlogSettings();
+        const shared = p.useSharedPromo === true && settings && settings.promo && settings.promo.title
+            ? settings.promo : null;
+        const own = {
+            title: p.sidebarTitle || 'Need hosting that keeps up?',
+            text: p.sidebarText || 'Talk to our team about a plan sized to your traffic, budget and growth.',
+            ctaText: (p.sidebarCta && p.sidebarCta.text) || 'View Plans',
+            ctaLink: (p.sidebarCta && p.sidebarCta.link) || '/pricing',
+        };
+        const sideTitle = shared ? shared.title : own.title;
+        const sideText = shared ? shared.text : own.text;
+        const ctaText = shared ? (shared.cta && shared.cta.text) || '' : own.ctaText;
+        const ctaLink = shared ? (shared.cta && shared.cta.link) || '' : own.ctaLink;
         const showHelp = p.showHelp !== false;
 
         // Reuses the /blogs index's .blog-help markup and classes verbatim (its
@@ -1909,8 +1931,12 @@ const blogBody = {
               (showSidebar
                   ? '<div class="blogb-promo">' +
                     '<h3>' + esc(sideTitle) + '</h3>' +
-                    '<p>' + esc(sideText) + '</p>' +
-                    '<a class="btn-primary blogb-promo-btn" href="' + esc(ctaLink) + '">' + esc(ctaText) + '</a>' +
+                    (sideText ? '<p>' + esc(sideText) + '</p>' : '') +
+                    (ctaText
+                        ? (ctaLink
+                            ? '<a class="btn-primary blogb-promo-btn" href="' + esc(ctaLink) + '">' + esc(ctaText) + '</a>'
+                            : '<span class="btn-primary blogb-promo-btn cta-no-link">' + esc(ctaText) + '</span>')
+                        : '') +
                     '</div>'
                   : '') +
               helpHtml +
@@ -2140,7 +2166,8 @@ const kbHeader = {
     schema: [
         { key: 'category', label: 'Category (eyebrow label)', type: 'text' },
         { key: 'title', label: 'Article Title', type: 'text', required: true },
-        { key: 'lastUpdated', label: 'Last Updated (free text, e.g. "5 September 2026")', type: 'text' },
+        // Stored as ISO "2026-11-27", shown as "27 November 2026" (formatPostDate).
+        { key: 'lastUpdated', label: 'Last Updated', type: 'date' },
         {
             key: 'excerpt', label: 'Excerpt (SEO description fallback — not shown on the page)',
             type: 'textarea',
@@ -2170,7 +2197,7 @@ const kbHeader = {
             '<div class="legal-eyebrow"><i class="fa-solid fa-book" aria-hidden="true"></i> ' +
                 esc(p.category || 'Knowledge Base') + '</div>' +
             '<h1 class="legal-title">' + esc(p.title || '') + '</h1>' +
-            (p.lastUpdated ? '<p class="legal-meta">Last updated: ' + esc(p.lastUpdated) + '</p>' : '') +
+            (p.lastUpdated ? '<p class="legal-meta">Last updated: ' + esc(formatPostDate(p.lastUpdated)) + '</p>' : '') +
             '</div>' +
             '</section>';
     },

@@ -1356,6 +1356,20 @@ async function send404(res) {
     }
 }
 
+/* Blog "Publish Date" / KB "Last Updated": ISO "2026-11-27" → "27 November 2026";
+   anything else (older free-text dates) is returned trimmed, as typed.
+   Keep in sync with formatPostDate() in assets/js/builder/builder-utils.js. */
+const POST_DATE_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+function formatPostDate(v) {
+    const s = String(v == null ? '' : v).trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return s;
+    const month = Number(m[2]), day = Number(m[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return s;
+    return day + ' ' + POST_DATE_MONTHS[month - 1] + ' ' + m[1];
+}
+
 // Built-in artwork for the homepage sale banner (used when its image field is empty).
 const PROMO_DEFAULT_IMAGE = '/assets/images/black-friday-hero.webp';
 
@@ -2015,9 +2029,9 @@ async function fetchBlogPosts() {
                         authorName: p.authorName || '',
                         authorRole: p.authorRole || '',
                         authorAvatar: p.authorAvatar || '',
-                        // publishDate is free-text (editor-typed, not a real date field) —
-                        // shown as-is on cards, but never used for sorting.
-                        publishDate: p.publishDate || '',
+                        // Picked with a date picker (ISO) → shown as "27 November 2026";
+                        // older free-text dates pass through as typed. Never used for sorting.
+                        publishDate: formatPostDate(p.publishDate),
                         readTime: p.readTime || '',
                         sortDate: d.publishedAt || d.updatedAt || null,
                         // ── Server-side only, never sent to the browser ──────
@@ -2168,7 +2182,7 @@ async function fetchKbPages() {
                             .map((t) => t.trim())
                             .filter(Boolean)
                             .slice(0, 20),
-                        lastUpdated: p.lastUpdated || '',
+                        lastUpdated: formatPostDate(p.lastUpdated),
                         sortDate: d.publishedAt || d.updatedAt || null,
                         /* Reading time has to be computed HERE, before
                            kbListingShape() strips bodyHtml — the Help Center

@@ -17,6 +17,7 @@
 // its 24h Cache-Control for returning visitors. Bump this when that file changes.
 import { COMPONENT_REGISTRY } from './componentRegistry.js';
 import { hidePageLoader } from '../utils/cms-helpers.js';
+import { loadBlogSettings, needsBlogSettings } from './builder-utils.js';
 
 function setMeta(name, value) {
     if (!value) return;
@@ -172,7 +173,9 @@ async function fetchPage(slug, previewToken) {
     if (params.get('canvas') === '1') {
         hidePageLoader();
         try {
-            const mod = await import('./canvas-mode.js');
+            // Blog Settings (shared promo box) alongside the canvas code, so the
+            // editor preview shows the same promo as the live post.
+            const [mod] = await Promise.all([import('./canvas-mode.js'), loadBlogSettings()]);
             mod.initCanvasMode(renderSections);
         } catch (err) {
             console.error('[page-renderer] canvas-mode failed to load:', err);
@@ -230,6 +233,8 @@ async function fetchPage(slug, previewToken) {
     const root = document.getElementById('builder-page-root');
     if (!root) return showError('Renderer not mounted.');
 
+    // Blog/KB pages read saved authors + the shared promo box synchronously.
+    if (needsBlogSettings(page.sections)) await loadBlogSettings();
     renderSections(root, page.sections);
 
     if (page._isPreview) {

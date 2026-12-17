@@ -13,6 +13,7 @@
 import { COMPONENT_REGISTRY } from '/assets/js/builder/componentRegistry.js';
 import { pickMedia } from './media-picker.js';
 import { BuilderAPI } from './builder-api.js';
+import { isIsoDate, formatPostDate, getBlogSettings, loadBlogSettings } from '/assets/js/builder/builder-utils.js';
 
 let activeSection = null;
 let onChangeCallback = null;
@@ -83,6 +84,49 @@ function fieldImage(field, value, path) {
         '</button>' +
         '<input type="text" class="bld-input bld-img-url" data-path="' + path.join('.') + '" value="' + esc(url) + '" placeholder="Or paste a URL…">' +
         '</div>';
+}
+
+/* Date picker. Stores ISO "2026-11-27"; the page shows "27 November 2026".
+   A date typed as free text before the picker existed is shown as a hint
+   until a date is picked. */
+function fieldDate(field, value, path) {
+    const iso = isIsoDate(value) ? String(value).trim() : '';
+    const hint = iso
+        ? '<span class="bld-field-hint bld-field-hint-left">Shows as: ' + esc(formatPostDate(iso)) + '</span>'
+        : (value ? '<span class="bld-field-hint bld-field-hint-left">Currently typed as “' + esc(value) + '” — pick a date to replace it.</span>' : '');
+    return '<label class="bld-field">' +
+        '<span class="bld-field-label">' + esc(field.label) + '</span>' +
+        '<input type="date" class="bld-input" data-path="' + path.join('.') + '" value="' + esc(iso) + '">' +
+        hint +
+        '</label>';
+}
+
+/* Saved-author picker (Blog Header). Choosing one copies its name, role and
+   photo into authorName / authorRole / authorAvatar; the authors themselves
+   are kept in Strapi → Blog Settings. */
+function fieldAuthor(field, value, path) {
+    const settings = getBlogSettings();
+    if (!settings) {
+        loadBlogSettings().then((s) => {
+            if (s && activeRoot && activeSection) renderPropertyEditor(activeRoot, activeSection, onChangeCallback);
+        });
+    }
+    const authors = (settings && settings.authors) || [];
+    const props = (activeSection && activeSection.props) || {};
+    const opts = authors.map((a, i) => {
+        const sel = a.name === props.authorName && (a.role || '') === (props.authorRole || '') ? ' selected' : '';
+        return '<option value="' + i + '"' + sel + '>' + esc(a.name + (a.role ? ' — ' + a.role : '')) + '</option>';
+    }).join('');
+    const none = authors.length ? '' : '<span class="bld-field-hint bld-field-hint-left">' +
+        (settings ? 'No saved authors yet — add them in Strapi → Blog Settings.' : 'Loading saved authors…') + '</span>';
+    return '<label class="bld-field">' +
+        '<span class="bld-field-label">' + esc(field.label) + '</span>' +
+        '<select class="bld-input bld-author-pick">' +
+            '<option value="">— Pick a saved author —</option>' + opts +
+        '</select>' +
+        none +
+        '<span class="bld-field-hint bld-field-hint-left">Fills in the name, role and photo below. Manage the list in Strapi → Blog Settings.</span>' +
+        '</label>';
 }
 
 function fieldTextarea(field, value, path) {
@@ -203,6 +247,8 @@ function renderField(field, value, path) {
         case 'select':   return fieldSelect(field, value, path);
         case 'cta':      return fieldCta(field, value, path);
         case 'repeater': return fieldRepeater(field, value, path);
+        case 'date':     return fieldDate(field, value, path);
+        case 'author':   return fieldAuthor(field, value, path);
         default:         return '<div class="bld-field-unknown">Unsupported field: ' + esc(field.type) + '</div>';
     }
 }
@@ -1036,12 +1082,27 @@ export function renderPropertyEditor(rootEl, section, onChange) {
 function bindHandlers(rootEl, entry) {
     // Text / textarea / number / select inputs
     rootEl.querySelectorAll('.bld-input').forEach((inp) => {
+        if (!inp.dataset.path) return;   // e.g. the saved-author picker (own handler below)
         inp.addEventListener('input', () => {
             const path = inp.dataset.path.split('.').map((p) => /^\d+$/.test(p) ? Number(p) : p);
             let val = inp.value;
             if (inp.type === 'number') val = val === '' ? '' : Number(val);
             const newProps = setByPath(activeSection.props || {}, path, val);
             emitChange(newProps);
+        });
+    });
+
+    // Saved-author picker → copy the author into the byline fields
+    rootEl.querySelectorAll('.bld-author-pick').forEach((sel) => {
+        sel.addEventListener('change', () => {
+            const settings = getBlogSettings();
+            const a = settings && settings.authors[Number(sel.value)];
+            if (!a || sel.value === '') return;
+            let props = setByPath(activeSection.props || {}, ['authorName'], a.name);
+            props = setByPath(props, ['authorRole'], a.role || '');
+            props = setByPath(props, ['authorAvatar'], a.photo || '');
+            emitChange(props);
+            renderPropertyEditor(activeRoot, activeSection, onChangeCallback);
         });
     });
 

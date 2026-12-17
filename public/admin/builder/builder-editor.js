@@ -18,7 +18,10 @@
  */
 
 import { COMPONENT_REGISTRY } from '/assets/js/builder/componentRegistry.js';
-import { generateSectionId } from '/assets/js/builder/builder-utils.js';
+import { generateSectionId, todayIso, getBlogSettings, loadBlogSettings } from '/assets/js/builder/builder-utils.js';
+
+// Saved authors + shared promo box (Strapi → Blog Settings), so new posts can be pre-filled.
+loadBlogSettings();
 import { BuilderAPI } from './builder-api.js';
 import { renderComponentLibrary } from './component-library.js';
 import { renderPropertyEditor, pendingPasteImageCount } from './property-editor.js';
@@ -213,15 +216,35 @@ function sectionsFromTemplate(templateId) {
     const tpl = getTemplate(templateId);
     return (tpl.sections || []).map((s, i) => {
         const entry = COMPONENT_REGISTRY[s.type];
-        return {
+        return prefillPostDefaults({
             id: generateSectionId(),
             type: s.type,
             order: i,
             visible: true,
             props: clone(s.props || (entry && entry.defaultProps) || {}),
             layout: clone(s.layout || {}),
-        };
+        });
     });
+}
+
+/* New blog posts / KB articles start with today's date, and blog posts with
+   the first saved author from Strapi → Blog Settings, so neither has to be
+   typed in each time. */
+function prefillPostDefaults(section) {
+    const p = section.props || {};
+    if (section.type === 'blogHeader') {
+        if (!p.publishDate) p.publishDate = todayIso();
+        const settings = getBlogSettings();
+        const a = settings && settings.authors && settings.authors[0];
+        if (a) {
+            p.authorName = a.name;
+            p.authorRole = a.role || '';
+            p.authorAvatar = a.photo || '';
+        }
+    }
+    if (section.type === 'kbHeader' && !p.lastUpdated) p.lastUpdated = todayIso();
+    section.props = p;
+    return section;
 }
 
 /* New-page dialog — replaces two stacked window.prompt()s with a real form:
@@ -814,14 +837,14 @@ function renderProperties() {
 function onAddSection(type, atIndex) {
     const entry = COMPONENT_REGISTRY[type];
     if (!entry) return;
-    const section = {
+    const section = prefillPostDefaults({
         id: generateSectionId(),
         type,
         order: state.page.sections.length,
         visible: true,
         props: clone(entry.defaultProps || {}),
         layout: {},
-    };
+    });
     const idx = (typeof atIndex === 'number' && atIndex >= 0 && atIndex <= state.page.sections.length)
         ? atIndex : state.page.sections.length;
     state.page.sections.splice(idx, 0, section);

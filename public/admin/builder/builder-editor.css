@@ -1260,3 +1260,6 @@ body.bld-resizing iframe { pointer-events: none; }
     border-left: 3px solid var(--blue, #1a56db);
     color: var(--muted, #64748b);
 }
+
+/* Hint under a date / saved-author field — left-aligned variant of .bld-field-hint. */
+.bld-field-hint.bld-field-hint-left { align-self: flex-start; text-align: left; }
