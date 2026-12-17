@@ -180,7 +180,10 @@ function categoryRow(key, title, desc, locked, checked) {
 function openSettings() {
     closeSettings(true);
     lastFocus = document.activeElement;
-    const current = readChoice() || {};
+    // No choice saved yet → every optional category starts switched ON and the
+    // visitor switches off what they don't want (client's request, 2026-12-17).
+    // Nothing is applied until they click a button; a saved choice is shown as saved.
+    const current = readChoice() || { functional: true, analytics: true, advertising: true };
 
     panel = el('div', 'cc-backdrop');
     const card = el('div', 'cc-panel');
