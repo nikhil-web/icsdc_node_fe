@@ -546,12 +546,93 @@ function insertPastedHtml(area, html) {
     }
 }
 
+/* Shaded code paragraphs. Some documents mark commands not with a monospace
+   font but with a light-grey paragraph background, in the body font (the
+   Let's Encrypt KB doc: Arial on #F1F3F4, lines split by soft line breaks).
+   Word pastes that as <p style="background:#F1F3F4">, Google Docs as
+   background-color. Runs BEFORE attributes are stripped (the colour only
+   exists there): each line becomes its own <code>, separated by <br>, so
+   paragraphsToCodeBlocks() below turns the paragraph into one code block with
+   the line breaks kept. Only near-neutral greys count — tinted callouts
+   (e.g. the doc's light-blue "Note:" boxes) and white stay prose. */
+function isLightGreyBackground(el) {
+    const style = String(el.getAttribute('style') || '');
+    const m = /background(?:-color)?\s*:\s*(#[0-9a-f]{3,6}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))/i.exec(style);
+    if (!m) return false;
+    let r, g, b;
+    const v = m[1].toLowerCase();
+    if (v[0] === '#') {
+        const hex = v.length === 4 ? v.slice(1).split('').map((c) => c + c).join('') : v.slice(1);
+        if (hex.length !== 6) return false;
+        [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    } else {
+        [r, g, b] = v.match(/\d+/g).map(Number);
+    }
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    return max - min <= 16 && min >= 0xc8 && max <= 0xfa;
+}
+
+/* Some apps (Word's own classes, Pages/TextEdit exports) put the paragraph
+   background in a <style> rule (p.code { background: … }) rather than on the
+   paragraph. Copy just the background onto matching elements before the
+   stylesheet is thrown away, so the check above still sees it. */
+function inlineClassBackgrounds(root) {
+    const css = Array.from(root.querySelectorAll('style')).map((s) => s.textContent).join('\n');
+    if (!css) return;
+    const re = /([^{}]+)\{([^}]*)\}/g;
+    let m;
+    while ((m = re.exec(css))) {
+        const bg = /background(?:-color)?\s*:\s*([^;]+)/i.exec(m[2]);
+        if (!bg) continue;
+        m[1].split(',').forEach((sel) => {
+            const cls = /^\s*(?:[a-z0-9]+)?\.([\w-]+)\s*$/i.exec(sel);
+            if (!cls) return;
+            root.querySelectorAll('.' + CSS.escape(cls[1])).forEach((el) => {
+                const cur = el.getAttribute('style') || '';
+                if (!/background/i.test(cur)) el.setAttribute('style', cur + ';background:' + bg[1].trim());
+            });
+        });
+    }
+}
+
+function markShadedCodeParagraphs(root) {
+    Array.from(root.querySelectorAll('p')).forEach((p) => {
+        if (!isLightGreyBackground(p) || !p.textContent.trim()) return;
+        const lines = [''];
+        const walk = (node) => {
+            node.childNodes.forEach((n) => {
+                if (n.nodeType === 3) lines[lines.length - 1] += n.textContent;
+                else if (n.nodeType === 1 && n.tagName === 'BR') lines.push('');
+                else if (n.nodeType === 1) walk(n);
+            });
+        };
+        walk(p);
+        // Whitespace in the HTML source (the newline after each <br>, Word's
+        // hard-wrap at ~76 columns) is a single space at most and never starts
+        // or ends a line; real indentation arrives as &nbsp; and is kept.
+        for (let i = 0; i < lines.length; i++) lines[i] = lines[i].replace(/[ \t\r\n\f]+/g, ' ').replace(/^ +| +$/g, '');
+        while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop();
+        while (lines.length > 1 && !lines[0].trim()) lines.shift();
+        p.textContent = '';
+        lines.forEach((line, i) => {
+            if (i) p.appendChild(document.createElement('br'));
+            const code = document.createElement('code');
+            code.textContent = line;
+            p.appendChild(code);
+        });
+    });
+}
+
 /* A paragraph that is nothing but monospace text is a command or a code
    sample, not prose: render it as a code block, and merge consecutive ones
    into a single block so a multi-line snippet stays together. */
 function codeOnlyParagraph(p) {
     const meaningful = Array.from(p.childNodes).filter((n) => !(n.nodeType === 3 && !n.textContent.trim()));
-    return meaningful.length > 0 && meaningful.every((n) => n.nodeType === 1 && (n.tagName === 'CODE' || n.tagName === 'BR'));
+    // At least one <code> with text: an empty spacer paragraph (<p><br></p>)
+    // used to count as "code-only" and became an empty code block.
+    return meaningful.length > 0
+        && meaningful.every((n) => n.nodeType === 1 && (n.tagName === 'CODE' || n.tagName === 'BR'))
+        && meaningful.some((n) => n.tagName === 'CODE' && n.textContent.replace(/ /g, ' ').trim());
 }
 
 function paragraphsToCodeBlocks(root) {
@@ -782,6 +863,7 @@ function sanitizePastedHtml(html) {
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const root = tpl.content;
+    inlineClassBackgrounds(root);   // must run before <style> is removed below
 
     // Drop these outright — content inside them is never body copy.
     root.querySelectorAll('script,style,meta,link,title,head,noscript,iframe,object,embed').forEach((n) => n.remove());
@@ -797,6 +879,7 @@ function sanitizePastedHtml(html) {
     // Before anything strips style attributes: Word's list items are only
     // identifiable by them (see "Word lists").
     rebuildWordLists(root);
+    markShadedCodeParagraphs(root);
 
     // Turn every image into a pending marker before the attribute strip below,
     // which keeps only src/alt/data-bld-paste.
