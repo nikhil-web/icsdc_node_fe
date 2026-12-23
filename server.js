@@ -1400,10 +1400,42 @@ function formatPostDate(v) {
 // uploaded in Strapi overrides it. Keep in sync with PROMO_ART in homepage-cms.js.
 const PROMO_ART = {
     'black-friday': { src: '/assets/images/black-friday-hero.webp', width: 801, height: 941, alt: 'Server racks with a glowing cloud and a 25% off tag' },
-    // christmas: on laptops/desktops tree + Santa are in the CSS background (christmas-bg.webp);
-    // the <img> is only shown on phones/tablets, so it loads lazily.
-    christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room', preload: '/assets/images/christmas-art.webp', lazy: true },
+    // christmas: the <img> is only shown on phones/upright tablets (lazy); laptops/desktops
+    // show the whole artwork as a CSS background. Each screen preloads only its own picture
+    // (media queries must match the CHRISTMAS DESIGN block in promo-hero.css).
+    christmas: {
+        src: '/assets/images/christmas-banner-santa.webp', width: 782, height: 740, lazy: true,
+        alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room',
+        preloads: [
+            ['/assets/images/christmas-banner.webp', '(min-width: 1024px), (min-width: 640px) and (orientation: landscape)'],
+            ['/assets/images/christmas-banner-headline.webp', '(max-width: 639px), (max-width: 1023px) and (orientation: portrait)'],
+        ],
+    },
 };
+/* Writes the sale banner's Strapi text into the page, so visitors never see the
+   default (Black Friday) wording from index.html while the live data loads.
+   Same rules as populatePromoHero() in homepage-cms.js: empty field → hidden. */
+function injectPromoText(html, promo) {
+    const set = (id, inner) => {
+        html = html.replace(new RegExp(`(<(\\w+)\\b[^>]*\\bid="${id}")([^>]*>)[\\s\\S]*?(</\\2>)`),
+            (m, open, tag, rest, close) => open + (inner ? '' : ' hidden') + rest + inner + close);
+    };
+    const text = (v) => seoEsc(String(v || '').trim());
+    set('bf-headline-top', text(promo.headlineTop));
+    set('bf-headline-script', text(promo.headlineScript));
+    set('bf-headline-bottom', text(promo.headlineBottom));
+    set('bf-tagline', text(promo.tagline));
+    set('bf-tagline-hl', text(promo.taglineHighlight));
+    set('bf-offer-hl', text(promo.offerHighlight));
+    set('bf-offer-text', text(promo.offerText));
+    set('bf-offer-note', text(promo.offerNote));
+    set('bf-desc', String(promo.description || '').trim()
+        .replace(/<\/p>\s*<p\b[^>]*>/gi, '<br><br>').replace(/<\/?p\b[^>]*>/gi, ''));
+    set('bf-cta-text', text(promo.cta && promo.cta.text));
+    set('bf-fine', String(promo.finePrint || '').split('|').map(text).filter(Boolean)
+        .map((t) => `<span>${t}</span>`).join(''));
+    return html;
+}
 const promoTheme = (promo) => (promo && PROMO_ART[promo.theme] ? promo.theme : 'black-friday');
 
 function heroPreloadUrl(data) {
@@ -1454,7 +1486,8 @@ async function fetchSeo(slug) {
                     promoOn: true,
                     promoTheme: promoTheme(promo),
                     promoHasImage: !!promo.image,
-                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_ART[promoTheme(promo)].preload || PROMO_ART[promoTheme(promo)].src,
+                    promo,
+                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_ART[promoTheme(promo)].src,
                 });
             } else {
                 const heroUrl = heroPreloadUrl(data);
@@ -2451,13 +2484,9 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
             ? [`<link rel="preload" as="image" fetchpriority="high" media="(min-width: 1024px)" href="${seoEsc(seo.heroImageUrl)}">`]
             : []),
         // Sale banner artwork is shown at every width (it stacks under the text on phones).
-        ...(seo && seo.promoOn && seo.promoImageUrl
-            ? [`<link rel="preload" as="image" fetchpriority="high" href="${seoEsc(seo.promoImageUrl)}">`]
-            : []),
-        // Christmas design: the offer ribbon is a CSS background — preload it too.
-        ...(seo && seo.promoOn && seo.promoTheme === 'christmas'
-            ? ['<link rel="preload" as="image" href="/assets/images/christmas-offer.webp">']
-            : []),
+        ...(!(seo && seo.promoOn && seo.promoImageUrl) ? []
+            : (PROMO_ART[seo.promoTheme].preloads || [[seo.promoImageUrl]]).map(([href, media]) =>
+                `<link rel="preload" as="image" fetchpriority="high" href="${seoEsc(href)}"${media ? ` media="${media}"` : ''}>`)),
         `<link rel="canonical" href="${seoEsc(canonical)}">`,
         `<meta property="og:type" content="${article ? 'article' : 'website'}">`,
         `<meta property="og:site_name" content="${SEO_ORG_NAME}">`,
@@ -2514,6 +2543,8 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
             html = html.replace(/<img id="bf-img"[^>]*>/, `<img id="bf-img" src="${art.src}" width="${art.width}" height="${art.height}" alt="${seoEsc(art.alt)}"${art.lazy ? ' loading="lazy"' : ''}>`);
         }
     }
+
+    if (seo && seo.promoOn && seo.promo) html = injectPromoText(html, seo.promo);
 
     // Write the hero copy into the body so the LCP text exists in the initial
     // HTML and the page does not reflow when the client hydrates.

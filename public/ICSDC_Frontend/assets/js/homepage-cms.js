@@ -571,7 +571,7 @@ import { pinPosition, placeName, buildMapPin, escapeHtml, wireMapInteractions } 
     // Keep in sync with PROMO_ART in server.js.
     const PROMO_ART = {
         'black-friday': { src: '/assets/images/black-friday-hero.webp', width: 801, height: 941, alt: 'Server racks with a glowing cloud and a 25% off tag', label: 'Black Friday Sale' },
-        christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room', label: 'Christmas Offer' },
+        christmas: { src: '/assets/images/christmas-banner-santa.webp', width: 782, height: 740, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room', label: 'Christmas Offer' },
     };
 
     function populatePromoHero(promo) {
