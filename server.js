@@ -1400,7 +1400,9 @@ function formatPostDate(v) {
 // uploaded in Strapi overrides it. Keep in sync with PROMO_ART in homepage-cms.js.
 const PROMO_ART = {
     'black-friday': { src: '/assets/images/black-friday-hero.webp', width: 801, height: 941, alt: 'Server racks with a glowing cloud and a 25% off tag' },
-    christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room' },
+    // christmas: on laptops/desktops tree + Santa are in the CSS background (christmas-bg.webp);
+    // the <img> is only shown on phones/tablets, so it loads lazily.
+    christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room', preload: '/assets/images/christmas-art.webp', lazy: true },
 };
 const promoTheme = (promo) => (promo && PROMO_ART[promo.theme] ? promo.theme : 'black-friday');
 
@@ -1452,7 +1454,7 @@ async function fetchSeo(slug) {
                     promoOn: true,
                     promoTheme: promoTheme(promo),
                     promoHasImage: !!promo.image,
-                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_ART[promoTheme(promo)].src,
+                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_ART[promoTheme(promo)].preload || PROMO_ART[promoTheme(promo)].src,
                 });
             } else {
                 const heroUrl = heroPreloadUrl(data);
@@ -2505,7 +2507,7 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
             /\bclass=/.test(attrs) ? m.replace(/class="/, 'class="' + cls + ' ') : `<html${attrs} class="${cls}">`);
         if (seo.promoTheme !== 'black-friday' && !seo.promoHasImage) {
             const art = PROMO_ART[seo.promoTheme];
-            html = html.replace(/<img id="bf-img"[^>]*>/, `<img id="bf-img" src="${art.src}" width="${art.width}" height="${art.height}" alt="${seoEsc(art.alt)}">`);
+            html = html.replace(/<img id="bf-img"[^>]*>/, `<img id="bf-img" src="${art.src}" width="${art.width}" height="${art.height}" alt="${seoEsc(art.alt)}"${art.lazy ? ' loading="lazy"' : ''}>`);
         }
     }
 

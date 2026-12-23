@@ -450,10 +450,30 @@ html.promo-christmas .bf-hero {
     --bf-red: #e3121b;
     --bf-red-dark: #a8050c;
     --bf-gold: #ffd43b;
+    /* Two layers: christmas-room.webp = the client's server-room background,
+       colour-graded to the banner; christmas-art.webp = the banner's tree +
+       Santa with a soft left edge, pinned to the right at full height. A dark
+       wash on the left keeps the copy readable. */
     background:
-        radial-gradient(ellipse 45% 55% at 80% 0%, rgba(110, 160, 255, 0.38), transparent 70%),
-        radial-gradient(ellipse 55% 70% at 15% 55%, rgba(40, 90, 230, 0.30), transparent 70%),
-        linear-gradient(180deg, #0b2275 0%, #08175a 55%, #050e3c 100%);
+        linear-gradient(90deg, rgba(3, 9, 38, 0.62) 0%, rgba(3, 9, 38, 0.42) 38%, rgba(3, 9, 38, 0) 58%),
+        url("../images/christmas-art.webp") right bottom / auto 100% no-repeat,
+        url("../images/christmas-room.webp") left center / cover no-repeat,
+        #06123f;
+}
+
+/* Laptops/desktops: the tree + Santa are background layers, not the <img>. */
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    html.promo-christmas .bf-art {
+        display: none;
+    }
+}
+
+/* Narrower desktop windows (≤ 3:2): shrink the tree + Santa a little so they
+   stay clear of the copy. */
+@media (min-width: 1024px) and (max-aspect-ratio: 3/2) {
+    html.promo-christmas .bf-hero {
+        background-size: auto, auto 86%, cover, auto;
+    }
 }
 
 /* No red corner stripes on this design. */
@@ -748,6 +768,13 @@ html.promo-christmas .bf-fine::after {
 
 /* Stacked (tablet / phone upright): everything centred. */
 @media (max-width: 1023px) and (orientation: portrait), (max-width: 639px) {
+    html.promo-christmas .bf-hero {
+        background:
+            linear-gradient(180deg, rgba(3, 9, 38, 0.55), rgba(3, 9, 38, 0.35) 60%, rgba(3, 9, 38, 0.6)),
+            url("../images/christmas-room.webp") 8% center / cover no-repeat,
+            #06123f;
+    }
+
     html.promo-christmas .bf-content {
         align-items: center;
         text-align: center;
