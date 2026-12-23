@@ -1396,7 +1396,13 @@ function formatPostDate(v) {
 }
 
 // Built-in artwork for the homepage sale banner (used when its image field is empty).
-const PROMO_DEFAULT_IMAGE = '/assets/images/black-friday-hero.webp';
+// Built-in artwork per sale-banner design (home-page.promoHero.theme); an image
+// uploaded in Strapi overrides it. Keep in sync with PROMO_ART in homepage-cms.js.
+const PROMO_ART = {
+    'black-friday': { src: '/assets/images/black-friday-hero.webp', width: 801, height: 941, alt: 'Server racks with a glowing cloud and a 25% off tag' },
+    christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room' },
+};
+const promoTheme = (promo) => (promo && PROMO_ART[promo.theme] ? promo.theme : 'black-friday');
 
 function heroPreloadUrl(data) {
     const media = data && data.heroImage && data.heroImage.image;
@@ -1444,7 +1450,9 @@ async function fetchSeo(slug) {
             if (promo && promo.enabled) {
                 value = Object.assign(value || {}, {
                     promoOn: true,
-                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_DEFAULT_IMAGE,
+                    promoTheme: promoTheme(promo),
+                    promoHasImage: !!promo.image,
+                    promoImageUrl: heroPreloadUrl({ heroImage: { image: promo.image } }) || PROMO_ART[promoTheme(promo)].src,
                 });
             } else {
                 const heroUrl = heroPreloadUrl(data);
@@ -2488,8 +2496,18 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
 
     // Sale banner on: mark <html> so CSS shows the banner and hides the normal hero
     // before any script runs (no flash of the old hero).
-    if (seo && seo.promoOn) html = html.replace(/<html\b([^>]*)>/i, (m, attrs) =>
-        /\bclass=/.test(attrs) ? m.replace(/class="/, 'class="promo-on ') : `<html${attrs} class="promo-on">`);
+    // The design (theme) is a second class, e.g. promo-christmas; for a non-default
+    // design without an uploaded image the built-in artwork is swapped in here so
+    // the browser never downloads the Black Friday picture first.
+    if (seo && seo.promoOn) {
+        const cls = 'promo-on' + (seo.promoTheme !== 'black-friday' ? ' promo-' + seo.promoTheme : '');
+        html = html.replace(/<html\b([^>]*)>/i, (m, attrs) =>
+            /\bclass=/.test(attrs) ? m.replace(/class="/, 'class="' + cls + ' ') : `<html${attrs} class="${cls}">`);
+        if (seo.promoTheme !== 'black-friday' && !seo.promoHasImage) {
+            const art = PROMO_ART[seo.promoTheme];
+            html = html.replace(/<img id="bf-img"[^>]*>/, `<img id="bf-img" src="${art.src}" width="${art.width}" height="${art.height}" alt="${seoEsc(art.alt)}">`);
+        }
+    }
 
     // Write the hero copy into the body so the LCP text exists in the initial
     // HTML and the page does not reflow when the client hydrates.

@@ -567,10 +567,22 @@ import { pinPosition, placeName, buildMapPin, escapeHtml, wireMapInteractions } 
     // The server already sets <html class="promo-on"> from the same data; this
     // keeps it right if that copy is stale (server cache) and fills the text.
     // Every empty field hides its element.
+    // Built-in artwork per design (promoHero.theme); an uploaded image overrides it.
+    // Keep in sync with PROMO_ART in server.js.
+    const PROMO_ART = {
+        'black-friday': { src: '/assets/images/black-friday-hero.webp', width: 801, height: 941, alt: 'Server racks with a glowing cloud and a 25% off tag', label: 'Black Friday Sale' },
+        christmas: { src: '/assets/images/christmas-hero.webp', width: 782, height: 941, alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room', label: 'Christmas Offer' },
+    };
+
     function populatePromoHero(promo) {
         const root = document.documentElement;
-        if (!promo || !promo.enabled) { root.classList.remove('promo-on'); return; }
+        const themeClasses = Object.keys(PROMO_ART).map(t => 'promo-' + t);
+        if (!promo || !promo.enabled) { root.classList.remove('promo-on', ...themeClasses); return; }
         root.classList.add('promo-on');
+        const theme = PROMO_ART[promo.theme] ? promo.theme : 'black-friday';
+        themeClasses.forEach(c => root.classList.toggle(c, c === 'promo-' + theme && theme !== 'black-friday'));
+        const section = document.querySelector('.bf-hero');
+        if (section) section.setAttribute('aria-label', PROMO_ART[theme].label);
 
         const text = (id, value) => {
             const el = document.getElementById(id);
@@ -611,6 +623,15 @@ import { pinPosition, placeName, buildMapPin, escapeHtml, wireMapInteractions } 
             const parts = (promo.finePrint || '').split('|').map(x => x.trim()).filter(Boolean);
             fine.replaceChildren(...parts.map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
             fine.hidden = !parts.length;
+        }
+
+        const art = PROMO_ART[theme];
+        const artImg = document.getElementById('bf-img');
+        if (!promo.image && artImg && artImg.getAttribute('src').replace(/^\//, '') !== art.src.replace(/^\//, '')) {
+            artImg.src = art.src;
+            artImg.width = art.width;
+            artImg.height = art.height;
+            artImg.alt = art.alt;
         }
 
         if (promo.image) {
