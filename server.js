@@ -251,14 +251,27 @@ app.post('/api/admin/login', async (req, res) => {
 });
 
 // ── Admin: contact submissions ────────────────────────────
+// Strapi caps a page at 100 rows (maxLimit), so a single request silently
+// stopped the Leads count at 100. Walk every page.
+async function fetchAllContactSubmissions() {
+    const headers = { Authorization: `Bearer ${STRAPI_TOKEN}` };
+    const rows = [];
+    for (let page = 1, pageCount = 1; page <= pageCount && page <= 200; page++) {
+        const r = await fetch(
+            `${STRAPI_URL}/api/contact-submissions?sort=createdAt:desc&pagination[page]=${page}&pagination[pageSize]=100`,
+            { headers });
+        if (!r.ok) throw new Error(`Strapi HTTP ${r.status} on page ${page}`);
+        const json = await r.json();
+        rows.push(...(json.data || []));
+        pageCount = (json.meta && json.meta.pagination && json.meta.pagination.pageCount) || 1;
+    }
+    return rows;
+}
+
 app.get('/api/admin/submissions', requireAdminAuth, async (req, res) => {
     try {
-        const r = await fetch(
-            `${STRAPI_URL}/api/contact-submissions?sort=createdAt:desc&pagination[pageSize]=100`,
-            { headers: { Authorization: `Bearer ${STRAPI_TOKEN}` } }
-        );
-        const data = await r.json();
-        res.status(r.status).json(data);
+        const data = await fetchAllContactSubmissions();
+        res.json({ data, meta: { pagination: { page: 1, pageSize: data.length, pageCount: 1, total: data.length } } });
     } catch (err) {
         res.status(502).json({ error: 'Failed to fetch submissions', detail: err.message });
     }
@@ -3119,21 +3132,12 @@ function initSocketIO(io) {
 // Each item carries a `source` discriminator so the admin UI can render a
 // per-source badge and per-source action buttons.
 app.get('/api/admin/leads', requireAdminAuth, async (req, res) => {
-    const headers = { Authorization: `Bearer ${STRAPI_TOKEN}` };
-
-    async function safeJson(url) {
-        try {
-            const r = await fetch(url, { headers });
-            if (!r.ok) return { data: [] };
-            return r.json();
-        } catch { return { data: [] }; }
-    }
-
     try {
-        const submissionsResp = await safeJson(
-            `${STRAPI_URL}/api/contact-submissions?sort=createdAt:desc&pagination[pageSize]=100`);
+        let submissions = [];
+        try { submissions = await fetchAllContactSubmissions(); }
+        catch (e) { console.error('[leads] contact submissions:', e.message); }
 
-        const contactRows = (submissionsResp.data || []).map((it) => {
+        const contactRows = submissions.map((it) => {
             const d = it.attributes || it;
             return {
                 id:        'contact-' + (it.id || d.id || ''),
