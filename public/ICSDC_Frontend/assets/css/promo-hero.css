@@ -873,3 +873,31 @@ html.promo-christmas .bf-offer > * {
         margin: 6px auto 18px;
     }
 }
+
+/* Laptops/desktops (client's marked-up screenshot, 2026-12-23):
+   - "Christmas" starts a little left of "a Powerful Upgrade." (as in the
+     original design); the red swoosh moves with it.
+   - The ribbon lines up with the copy and button below it — only the hat
+     sticks out on the left — and ends where the button ends. Its width
+     follows the button's font size, so the two stay matched. */
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    html.promo-christmas .bf-title-script {
+        transform: translateX(-0.8em) rotate(-4deg);
+    }
+
+    html.promo-christmas .bf-offer {
+        --ribbon-w: calc(clamp(14px, min(1.5vw, calc(var(--bf-u) * 2.7)), 23px) * 22.5);
+        align-self: flex-start;
+        width: var(--ribbon-w);
+        max-width: 100%;
+        margin-left: calc(var(--ribbon-w) * -0.03);
+    }
+}
+
+/* Under 1200px the headline wraps and is narrower: shift the script less so
+   it stays on screen. */
+@media (min-width: 1024px) and (max-width: 1199px), (min-width: 640px) and (max-width: 1199px) and (orientation: landscape) {
+    html.promo-christmas .bf-title-script {
+        transform: translateX(-0.25em) rotate(-4deg);
+    }
+}
