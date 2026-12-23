@@ -134,3 +134,23 @@
         gap: 12px;
     }
 }
+
+/* ── Why Choose ICSDC: numbered cards with a description (Strapi whyReasons) ── */
+.cloud-why-item p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted-alt);
+}
+
+@media (max-width: 1023px) {
+    #why-us .cloud-why-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 639px) {
+    #why-us .cloud-why-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -237,6 +237,7 @@ export function getSharedHostingPage() {
         "&populate[heroCtaPrimary]=*" +
         "&populate[heroCtaSecondary]=*" +
         "&populate[pillars]=*" +
+        "&populate[plans][populate][features]=*" +
         "&populate[aboutImage]=true" +
         "&populate[aboutItems]=*" +
         "&populate[features]=*" +

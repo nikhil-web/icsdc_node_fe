@@ -32,7 +32,8 @@ import {
     starSVG,
     initTestimonials,
     initFAQ,
-    populatePillarsHeader
+    populatePillarsHeader,
+    populatePricingPlansCloud
 } from './utils/cms-helpers.js';
 
 import { getSharedHostingPage } from './services/contentService.js';
@@ -43,6 +44,24 @@ import { uploadURL } from './services/strapiClient.js';
     'use strict';
 
     markActiveNavLink();
+
+    /* Small label above a heading: shown only when Strapi has text for it. */
+    function showLabel(sectionSelector, text) {
+        var el = document.querySelector(sectionSelector + ' .cloud-section-label');
+        var label = (text || '').trim();
+        if (!el) return;
+        el.textContent = label;
+        el.style.display = label ? '' : 'none';
+    }
+
+    function numberedCard(item) {
+        var desc = inlineRichText(item.description || '');
+        return '<div class="cloud-why-item">' +
+            '<div class="cloud-why-num">' + (item.number || '') + '</div>' +
+            '<h3>' + (item.title || '') + '</h3>' +
+            (desc ? '<p>' + desc + '</p>' : '') +
+            '</div>';
+    }
 
     try {
         var res = await getSharedHostingPage();
@@ -67,6 +86,15 @@ import { uploadURL } from './services/strapiClient.js';
         populatePillarsHeader('.why-us .why-grid', page.pillarsTitle, page.pillarsSubtitle);
         populateIconCards('.why-us .why-grid', page.pillars, 'why-card');
 
+        /* 3b. Pricing plans */
+        var plansSection = document.querySelector('#sh-plans');
+        if (plansSection && page.plans && page.plans.length) {
+            setText(plansSection, '.title', page.plansTitle || '');
+            setHTML(plansSection, '.subtitle', page.plansSubtitle || '');
+            populatePricingPlansCloud('#sh-plans .cloud-pricing-grid', page.plans);
+            plansSection.hidden = false;
+        }
+
         /* 4. Who We Are (about section) */
         var aboutSection = document.querySelector('#about');
         if (aboutSection) {
@@ -77,48 +105,40 @@ import { uploadURL } from './services/strapiClient.js';
                     if (aboutImgUrl) imgEl.src = aboutImgUrl;
                 }
             }
-            if (page.aboutLabel) setText(aboutSection, '.cloud-section-label', page.aboutLabel);
+            showLabel('#about', page.aboutLabel);
             if (page.aboutTitle) setText(aboutSection, '.title', page.aboutTitle);
             if (page.aboutDescription) setHTML(aboutSection, '.who-we-are-paragraph', page.aboutDescription);
 
             if (page.aboutItems && page.aboutItems.length) {
                 var aboutGrid = aboutSection.querySelector('.cloud-why-grid');
                 if (aboutGrid) {
-                    aboutGrid.innerHTML = page.aboutItems.map(function (item) {
-                        return '<div class="cloud-why-item">' +
-                            '<div class="cloud-why-num">' + item.number + '</div>' +
-                            '<h3>' + item.title + '</h3>' +
-                            '</div>';
-                    }).join('');
+                    aboutGrid.innerHTML = page.aboutItems.map(numberedCard).join('');
                 }
             }
         }
 
         /* 5. Features (12 icon cards) */
+        showLabel('#features', page.featuresLabel);
         populateSectionHeader('#features', page.featuresLabel, page.featuresTitle, page.featuresSubtitle);
         populateIconCards('#features .cloud-power-grid', page.features, 'cloud-power-card');
 
         /* 6. Why Choose ICSDC (8 numbered items) */
         var whySection = document.querySelector('#why-us');
         if (whySection) {
-            if (page.whyLabel) setText(whySection, '.cloud-section-label', page.whyLabel);
+            showLabel('#why-us', page.whyLabel);
             if (page.whyTitle) setText(whySection, '.title', page.whyTitle);
             if (page.whySubtitle) setHTML(whySection, '.subtitle', page.whySubtitle);
 
             if (page.whyReasons && page.whyReasons.length) {
                 var whyGrid = whySection.querySelector('.cloud-why-grid');
                 if (whyGrid) {
-                    whyGrid.innerHTML = page.whyReasons.map(function (item) {
-                        return '<div class="cloud-why-item">' +
-                            '<div class="cloud-why-num">' + item.number + '</div>' +
-                            '<h3>' + item.title + '</h3>' +
-                            '</div>';
-                    }).join('');
+                    whyGrid.innerHTML = page.whyReasons.map(numberedCard).join('');
                 }
             }
         }
 
         /* 7. Next-Gen Tech (6 icon cards) */
+        showLabel('#tech', page.techLabel);
         populateSectionHeader('#tech', page.techLabel, page.techTitle, page.techSubtitle);
         populateIconCards('#tech .cloud-use-grid', page.techCards, 'cloud-use-card');
 
