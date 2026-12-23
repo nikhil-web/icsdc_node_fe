@@ -653,84 +653,148 @@ html.promo-christmas .bf-fine span + span::before {
     color: #fff;
 }
 
-/* ── Artwork: Santa + tree full height at the right edge ── */
+/* ── Laptops / desktops: an exact, uniformly scaled copy of the client's
+   1672×941 banner. --s = screen px per pixel of the original image; every
+   size and position below is "pixels in the original" × --s, so the text,
+   ribbon and artwork always keep the original proportions and the banner
+   keeps its 16:9 height. --s is limited by the width AND by the window
+   height (≈ the 879 px of the original below the navbar), so the whole
+   banner always fits on the first screen. ── */
 @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    html.promo-christmas .bf-hero {
+        container-type: inline-size;
+    }
+
+    html.promo-christmas .bf-inner {
+        --s: min(100cqw / 1672, (100vh - var(--nav-height)) / 879);
+        /* The original's empty top 62 px sit under the navbar. */
+        --stage-top: max(0px, calc(var(--nav-height) - var(--s) * 62));
+        --stage-left: max(0px, calc((100cqw - var(--s) * 1672) / 2));
+        position: relative;
+        display: block;
+        max-width: none;
+        min-height: 0;
+        height: calc(var(--stage-top) + var(--s) * 941);
+        padding: 0;
+    }
+
+    html.promo-christmas .bf-content {
+        position: absolute;
+        top: var(--stage-top);
+        left: var(--stage-left);
+        width: calc(var(--s) * 890);
+        height: calc(var(--s) * 941);
+        display: block;
+        padding-top: calc(var(--s) * 81);
+        text-align: left;
+    }
+
+    html.promo-christmas .bf-content > * {
+        margin-right: 0;
+    }
+
+    /* ── Make This / Christmas / a Powerful Upgrade. ── */
+    html.promo-christmas .bf-title {
+        display: block;
+        width: calc(var(--s) * 664);
+        margin: 0 0 0 calc(var(--s) * 194);
+        line-height: 1;
+    }
+
+    html.promo-christmas .bf-title-top {
+        justify-content: flex-start;
+        gap: 0;
+        padding-left: calc(var(--s) * 106);
+        font-size: calc(var(--s) * 56.5);
+        line-height: 1;
+    }
+
+    html.promo-christmas .bf-title-top::before {
+        width: calc(var(--s) * 58);
+        height: max(1px, calc(var(--s) * 2));
+        margin-right: calc(var(--s) * 32);
+    }
+
+    html.promo-christmas .bf-title-top::after {
+        width: calc(var(--s) * 147);
+        height: max(1px, calc(var(--s) * 2));
+        margin-left: calc(var(--s) * 41);
+    }
+
+    html.promo-christmas .bf-title-script {
+        display: block;
+        width: max-content;
+        margin: calc(var(--s) * -3) 0 0 calc(var(--s) * -36);
+        font-size: calc(var(--s) * 159);
+        line-height: 0.84;
+        transform: rotate(-5deg);
+    }
+
+    html.promo-christmas .bf-title-bottom {
+        white-space: nowrap;
+        margin-top: calc(var(--s) * 8);
+        font-size: calc(var(--s) * 67.7);
+        line-height: 1;
+        text-align: center;
+    }
+
+    /* ── Ribbon ── */
+    html.promo-christmas .bf-offer {
+        width: calc(var(--s) * 777);
+        max-width: none;
+        margin: calc(var(--s) * -24) 0 0 calc(var(--s) * 88);
+    }
+
+    /* ── Copy ── */
+    html.promo-christmas .bf-desc {
+        max-width: none;
+        margin: calc(var(--s) * 6) 0 0 calc(var(--s) * 110);
+        font-size: calc(var(--s) * 26.8);
+        font-weight: 500;
+        line-height: calc(var(--s) * 34);
+    }
+
+    html.promo-christmas .bf-cta {
+        margin: calc(var(--s) * 15) 0 0 calc(var(--s) * 93);
+        height: calc(var(--s) * 75);
+        padding: 0 calc(var(--s) * 39);
+        gap: calc(var(--s) * 18);
+        font-size: calc(var(--s) * 30.1);
+        box-shadow: 0 0 0 calc(var(--s) * 3) rgba(255, 120, 120, 0.45), 0 calc(var(--s) * 10) calc(var(--s) * 30) rgba(227, 18, 27, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    html.promo-christmas .bf-fine {
+        margin: calc(var(--s) * 27) 0 0 calc(var(--s) * 97);
+        gap: calc(var(--s) * 9);
+        font-size: calc(var(--s) * 20.1);
+    }
+
+    html.promo-christmas .bf-fine::before {
+        font-size: calc(var(--s) * 32);
+        padding-right: calc(var(--s) * 28);
+        margin-right: calc(var(--s) * 2);
+        border-right-width: max(1px, calc(var(--s) * 2));
+    }
+
+    /* ── Artwork: the right 782 px of the original, full banner height ── */
     html.promo-christmas .bf-art {
         position: absolute;
-        top: 0;
+        top: var(--stage-top);
         right: 0;
-        bottom: 0;
-        width: 48%;
+        width: calc(var(--s) * 782);
+        height: calc(var(--s) * 941);
         z-index: -1;
         display: block;
     }
 
-    /* Fills its half: on narrower windows the left (tree) side is cropped
-       first, Santa stays in view. */
     html.promo-christmas .bf-art img {
         width: 100%;
         height: 100%;
         max-width: none;
         max-height: none;
-        object-fit: cover;
-        object-position: 78% center;
-        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%);
-        mask-image: linear-gradient(90deg, transparent 0, #000 16%);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 9%);
     }
-
-    /* Same height-fitting as the Black Friday design (--bf-u = 1% of the
-       window height under the navbar). Proportions measured from the
-       client's 1672×941 image. */
-    html.promo-christmas .bf-inner {
-        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-        padding-top: calc(var(--nav-height) + var(--bf-u) * 1);
-        padding-bottom: calc(var(--bf-u) * 2.5);
-    }
-
-    html.promo-christmas .bf-title-top {
-        font-size: clamp(22px, min(3.1vw, calc(var(--bf-u) * 5.3)), 58px);
-    }
-
-    html.promo-christmas .bf-title-script {
-        font-size: clamp(44px, min(10.3vw, calc(var(--bf-u) * 16.5)), 190px);
-        line-height: 0.92;
-        margin-bottom: 0.1em;
-    }
-
-    html.promo-christmas .bf-title-bottom {
-        font-size: clamp(26px, min(4.4vw, calc(var(--bf-u) * 7.2)), 80px);
-    }
-
-    html.promo-christmas .bf-offer {
-        max-width: min(800px, calc(var(--bf-u) * 76));
-        margin-top: calc(var(--bf-u) * 0.5);
-        margin-bottom: calc(var(--bf-u) * 1.6);
-    }
-
-    html.promo-christmas .bf-desc {
-        font-size: clamp(14px, min(1.55vw, calc(var(--bf-u) * 2.6)), 27px);
-        line-height: 1.35;
-        margin-bottom: calc(var(--bf-u) * 1.8);
-    }
-
-    html.promo-christmas .bf-cta {
-        font-size: clamp(14px, min(1.8vw, calc(var(--bf-u) * 2.9)), 31px);
-        padding: 0.55em 1.3em;
-    }
-
-    html.promo-christmas .bf-fine {
-        margin-top: calc(var(--bf-u) * 2.6);
-        font-size: clamp(12px, min(1.2vw, calc(var(--bf-u) * 2)), 21px);
-    }
-}
-
-@media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
-    html.promo-christmas .bf-title-top { font-size: clamp(16px, calc(var(--bf-u) * 5.4), 58px); }
-    html.promo-christmas .bf-title-script { font-size: clamp(30px, calc(var(--bf-u) * 15), 190px); }
-    html.promo-christmas .bf-title-bottom { font-size: clamp(18px, calc(var(--bf-u) * 6.6), 80px); }
-    html.promo-christmas .bf-desc,
-    html.promo-christmas .bf-cta { font-size: clamp(11px, calc(var(--bf-u) * 2.9), 27px); }
-    html.promo-christmas .bf-fine { font-size: 11px; }
 }
 
 /* Stacked (tablet / phone upright): everything centred, artwork below. */
