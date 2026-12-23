@@ -2452,6 +2452,10 @@ async function sendPageWithSeo(req, res, filePath, slug, cleanPath, seoOverride)
         ...(seo && seo.promoOn && seo.promoImageUrl
             ? [`<link rel="preload" as="image" fetchpriority="high" href="${seoEsc(seo.promoImageUrl)}">`]
             : []),
+        // Christmas design: the offer ribbon is a CSS background — preload it too.
+        ...(seo && seo.promoOn && seo.promoTheme === 'christmas'
+            ? ['<link rel="preload" as="image" href="/assets/images/christmas-offer.webp">']
+            : []),
         `<link rel="canonical" href="${seoEsc(canonical)}">`,
         `<meta property="og:type" content="${article ? 'article' : 'website'}">`,
         `<meta property="og:site_name" content="${SEO_ORG_NAME}">`,
