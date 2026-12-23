@@ -1355,9 +1355,21 @@ const CONSENT_DEFAULT_SNIPPET = `<script>window.dataLayer=window.dataLayer||[];f
     + `(function(){try{var c=JSON.parse(localStorage.getItem('icsdc-consent'));if(!c||c.v!==1)return;var g=function(b){return b?'granted':'denied'};`
     + `gtag('consent','update',{functionality_storage:g(c.functional),personalization_storage:g(c.functional),analytics_storage:g(c.analytics),ad_storage:g(c.advertising),ad_user_data:g(c.advertising),ad_personalization:g(c.advertising)});}catch(e){}})();</script>`;
 
+/* ── OpenAI ads pixel (requested 2026-12-23) ───────────────────────────
+   The client's snippet, with one change: the SDK file is only downloaded once
+   the visitor has allowed Advertising cookies — straight away for a saved
+   "yes", or the moment they accept (cookie-consent.js fires "icsdc:consent").
+   Until then oaiq() calls just queue, so nothing is sent. Pixel id and
+   debug flag are exactly as given; set debug:false once it is verified. */
+const OPENAI_PIXEL_SNIPPET = `<script>!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;`
+    + `var load=function(){if(w.__oaiqLoaded)return;w.__oaiqLoaded=1;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);};`
+    + `var ok=false;try{var c=JSON.parse(localStorage.getItem('icsdc-consent'));ok=!!(c&&c.v===1&&c.advertising);}catch(e){}`
+    + `if(ok)load();else w.addEventListener('icsdc:consent',function(e){if(e.detail&&e.detail.advertising)load();});`
+    + `}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"P3CT4WqDDdAgA9jucqQvwy",debug:true});</script>`;
+
 function injectConsentDefault(html) {
     if (html.includes("gtag('consent','default'")) return html;
-    return html.replace(/<head\b[^>]*>/i, (m) => m + '\n    ' + CONSENT_DEFAULT_SNIPPET);
+    return html.replace(/<head\b[^>]*>/i, (m) => m + '\n    ' + CONSENT_DEFAULT_SNIPPET + '\n    ' + OPENAI_PIXEL_SNIPPET);
 }
 
 async function send404(res) {

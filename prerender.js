@@ -75,8 +75,8 @@ function cleanInPage() {
     document.querySelectorAll('[data-animate],[data-stagger]').forEach(e => e.classList.add('is-visible'));
     document.querySelectorAll('script').forEach(s => {
         const src = s.getAttribute('src') || '';
-        if (/config\.js|\/main\.js|homepage-cms\.js|components\.js|nav-search\.js|socket\.io|polish\.js|theme-init\.js|googletagmanager|gtm\.js/i.test(src)) s.remove();
-        else if (!src && /(gtm\.start|dataLayer|footer-year|googletagmanager)/i.test(s.textContent || '')) s.remove();
+        if (/config\.js|\/main\.js|homepage-cms\.js|components\.js|nav-search\.js|socket\.io|polish\.js|theme-init\.js|googletagmanager|gtm\.js|openai\.com\/sdk/i.test(src)) s.remove();
+        else if (!src && /(gtm\.start|dataLayer|footer-year|googletagmanager|oaiq)/i.test(s.textContent || '')) s.remove();
     });
     /* Keep only the server's generated graph (data-site-schema). Drop:
        - JSON-LD injected at runtime by third parties — GTM adds a "Corporation"

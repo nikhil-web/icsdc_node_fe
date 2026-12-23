@@ -101,6 +101,8 @@ function applyChoice(choice, previous) {
     window.dataLayer.push({ event: 'cookie_consent_update', cookie_consent: { functional: c.functional, analytics: c.analytics, advertising: c.advertising } });
     if (previous && previous.analytics && !c.analytics) clearCookies(['_ga']);
     if (previous && previous.advertising && !c.advertising) clearCookies(['_gcl', '_gac']);
+    // Tags that wait for consent outside Google consent mode (OpenAI pixel in server.js).
+    try { window.dispatchEvent(new CustomEvent('icsdc:consent', { detail: { functional: c.functional, analytics: c.analytics, advertising: c.advertising } })); } catch (e) { /* old browser */ }
 }
 
 // ── UI helpers ────────────────────────────────────────────
