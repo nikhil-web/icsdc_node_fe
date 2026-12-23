@@ -901,3 +901,174 @@ html.promo-christmas .bf-offer > * {
         transform: translateX(-0.25em) rotate(-4deg);
     }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   CHRISTMAS — LAPTOPS / DESKTOPS: exact scaled copy of the client's
+   1672×941 banner (client: "match this on fullscreen desktop/laptop").
+   --s = screen px per pixel of the original; every size/position below is
+   measured from the image (text sizes fitted to each line's width in it).
+   Limited by width AND window height, so the whole banner is always on the
+   first screen; on a full-screen 16:9 / 16:10 laptop it fills the window.
+   Kept last so it overrides everything above on these screens.
+══════════════════════════════════════════════════════════════ */
+@media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    html.promo-christmas .bf-hero {
+        container-type: inline-size;
+    }
+
+    html.promo-christmas .bf-inner {
+        /* Scale to the window height so a full-screen laptop/desktop is filled
+           top to bottom. On screens taller than 16:9 (16:10 laptops) the
+           design is then a little wider than the window: up to 60 px of the
+           original's empty side margins are trimmed (centred), never the
+           copy or Santa. Wide-short windows: height-limited, centred. */
+        --s: min((100vh - var(--nav-height)) / 879, 100vh / 941, 100cqw / 1552);
+        /* The original's empty top 62 px sit under the navbar. */
+        --stage-top: max(0px, calc(var(--nav-height) - var(--s) * 62));
+        --stage-left: calc((100cqw - var(--s) * 1672) / 2);
+        position: relative;
+        display: block;
+        max-width: none;
+        min-height: 0;
+        height: calc(var(--stage-top) + var(--s) * 941);
+        padding: 0;
+    }
+
+    html.promo-christmas .bf-content {
+        position: absolute;
+        top: var(--stage-top);
+        left: var(--stage-left);
+        width: calc(var(--s) * 890);
+        height: calc(var(--s) * 941);
+        display: block;
+        padding-top: calc(var(--s) * 81);
+        text-align: left;
+    }
+
+    html.promo-christmas .bf-content > * {
+        margin-right: 0;
+    }
+
+    /* ── Make This / Christmas / a Powerful Upgrade. ── */
+    html.promo-christmas .bf-title {
+        display: block;
+        width: calc(var(--s) * 664);
+        margin: 0 0 0 calc(var(--s) * 194);
+        line-height: 1;
+    }
+
+    html.promo-christmas .bf-title-top {
+        justify-content: flex-start;
+        gap: 0;
+        padding-left: calc(var(--s) * 106);
+        font-size: calc(var(--s) * 56.5);
+        line-height: 1;
+    }
+
+    html.promo-christmas .bf-title-top::before {
+        width: calc(var(--s) * 58);
+        height: max(1px, calc(var(--s) * 2));
+        margin-right: calc(var(--s) * 32);
+    }
+
+    html.promo-christmas .bf-title-top::after {
+        width: calc(var(--s) * 147);
+        height: max(1px, calc(var(--s) * 2));
+        margin-left: calc(var(--s) * 41);
+    }
+
+    html.promo-christmas .bf-title-script {
+        display: block;
+        width: max-content;
+        margin: calc(var(--s) * -3) 0 0 calc(var(--s) * -36);
+        font-size: calc(var(--s) * 163);
+        line-height: 0.84;
+        transform: rotate(-5deg);
+    }
+
+    html.promo-christmas .bf-title-bottom {
+        white-space: nowrap;
+        margin-top: calc(var(--s) * 8);
+        font-size: calc(var(--s) * 67.7);
+        line-height: 1;
+        text-align: center;
+    }
+
+    /* ── Ribbon ── */
+    html.promo-christmas .bf-offer {
+        width: calc(var(--s) * 795);
+        max-width: none;
+        margin: calc(var(--s) * -24) 0 0 calc(var(--s) * 84);
+    }
+
+    /* ── Copy ── */
+    html.promo-christmas .bf-desc {
+        max-width: none;
+        margin: calc(var(--s) * 2) 0 0 calc(var(--s) * 110);
+        font-size: calc(var(--s) * 26.8);
+        font-weight: 500;
+        line-height: calc(var(--s) * 34);
+    }
+
+    html.promo-christmas .bf-cta {
+        margin: calc(var(--s) * 15) 0 0 calc(var(--s) * 93);
+        height: calc(var(--s) * 75);
+        padding: 0 calc(var(--s) * 39);
+        gap: calc(var(--s) * 18);
+        font-size: calc(var(--s) * 30.1);
+        box-shadow: 0 0 0 calc(var(--s) * 3) rgba(255, 120, 120, 0.45), 0 calc(var(--s) * 10) calc(var(--s) * 30) rgba(227, 18, 27, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    html.promo-christmas .bf-fine {
+        margin: calc(var(--s) * 27) 0 0 calc(var(--s) * 97);
+        gap: calc(var(--s) * 9);
+        font-size: calc(var(--s) * 20.1);
+    }
+
+    html.promo-christmas .bf-fine::before {
+        font-size: calc(var(--s) * 32);
+        padding-right: calc(var(--s) * 28);
+        margin-right: calc(var(--s) * 2);
+        border-right-width: max(1px, calc(var(--s) * 2));
+    }
+
+    /* ── Background + artwork, placed exactly as in the original ──
+       Room (the client's background, graded) fills the whole stage; the
+       tree + Santa layer (christmas-art.webp = original x 860→1672) sits on
+       top at its original position. Outside the stage (very wide or very
+       short windows) the room continues as the section background. */
+    html.promo-christmas .bf-hero {
+        background:
+            linear-gradient(90deg, rgba(3, 9, 38, 0.45), rgba(3, 9, 38, 0.15) 50%, rgba(3, 9, 38, 0)),
+            url("../images/christmas-room.webp") center / cover no-repeat,
+            #06123f;
+    }
+
+    html.promo-christmas .bf-art {
+        display: none;
+    }
+
+    html.promo-christmas .bf-inner::after,
+    html.promo-christmas .bf-inner::before {
+        content: "";
+        position: absolute;
+        top: var(--stage-top);
+        pointer-events: none;
+    }
+
+    html.promo-christmas .bf-inner::after {
+        left: var(--stage-left);
+        width: calc(var(--s) * 1672);
+        height: calc(var(--s) * 941);
+        z-index: -2;
+        background: url("../images/christmas-room.webp") 0 0 / 100% 100% no-repeat;
+    }
+
+    html.promo-christmas .bf-inner::before {
+        left: calc(var(--stage-left) + var(--s) * 860);
+        width: calc(var(--s) * 812);
+        height: calc(var(--s) * 941);
+        z-index: -1;
+        background: url("../images/christmas-art.webp") 0 0 / 100% 100% no-repeat;
+    }
+}
