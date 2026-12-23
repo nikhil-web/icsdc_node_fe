@@ -438,10 +438,12 @@ html.promo-on .hero-section--home {
    CHRISTMAS DESIGN — promoHero.theme = "christmas"
    <html class="promo-on promo-christmas">. The client wants an exact match,
    so the finished artwork itself is shown; nothing is rebuilt in CSS.
-   - Laptop/desktop: christmas-banner.webp = the 1672×941 design (2x) with
-     700 px of extra server room added on its LEFT, seen only when the window
-     is wider than the design. The real text stays for screen readers and
-     search engines; the real button lies, see-through, on the painted one.
+   - Laptop/desktop: two layers that together are the 1672×941 design (2x):
+     -left (text side + spare server room behind the tree) pinned to the left
+     edge, -right (tree + Santa, soft edge) pinned to the right edge. A window
+     wider than the design just shows more room between them. The real text
+     stays for screen readers and search engines; the real button lies,
+     see-through, on the painted one.
    - Phone / upright tablet: headline + ribbon and Santa are cut from the same
      artwork; description, button and small print are live Strapi text.
    The wording in the pictures can only be changed with new artwork.
@@ -463,8 +465,9 @@ html.promo-christmas .bf-cta .fa-tag {
 
     html.promo-christmas .bf-inner {
         /* --s = screen px per design px. Full window width, unless the window
-           is too short: the design's content spans y 62 → 905, + 12 px air. */
-        --s: min(100cqw / 1672, (100vh - var(--nav-height)) / 855);
+           is too short: the design's content spans y 62 → 905, + 12 px air.
+           The spare room in -left is enough for 2420 design px (ultrawide). */
+        --s: max(100cqw / 2420, min(100cqw / 1672, (100vh - var(--nav-height)) / 855));
         --top: max(0px, calc(var(--nav-height) - var(--s) * 62));
         position: relative;
         display: block;
@@ -472,7 +475,9 @@ html.promo-christmas .bf-cta .fa-tag {
         min-height: 0;
         height: calc(var(--top) + var(--s) * 941);
         padding: 0;
-        background: url("../images/christmas-banner.webp") right bottom / auto calc(var(--s) * 941) no-repeat;
+        background:
+            url("../images/christmas-banner-right.webp") right bottom / auto calc(var(--s) * 941) no-repeat,
+            url("../images/christmas-banner-left.webp") left bottom / auto calc(var(--s) * 941) no-repeat;
     }
 
     html.promo-christmas .bf-art {
@@ -500,7 +505,7 @@ html.promo-christmas .bf-cta .fa-tag {
     html.promo-christmas .bf-cta:hover,
     html.promo-christmas .bf-cta:focus-visible {
         position: absolute;
-        right: calc(var(--s) * (1672 - 719));
+        left: calc(var(--s) * 93);
         bottom: calc(var(--s) * (941 - 836));
         width: calc(var(--s) * 626);
         height: calc(var(--s) * 78);

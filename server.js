@@ -1407,7 +1407,8 @@ const PROMO_ART = {
         src: '/assets/images/christmas-banner-santa.webp', width: 782, height: 740, lazy: true,
         alt: 'Santa Claus with a sack of presents beside a lit Christmas tree in a server room',
         preloads: [
-            ['/assets/images/christmas-banner.webp', '(min-width: 1024px), (min-width: 640px) and (orientation: landscape)'],
+            ['/assets/images/christmas-banner-left.webp', '(min-width: 1024px), (min-width: 640px) and (orientation: landscape)'],
+            ['/assets/images/christmas-banner-right.webp', '(min-width: 1024px), (min-width: 640px) and (orientation: landscape)'],
             ['/assets/images/christmas-banner-headline.webp', '(max-width: 639px), (max-width: 1023px) and (orientation: portrait)'],
         ],
     },
